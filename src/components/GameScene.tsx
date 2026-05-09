@@ -8,14 +8,15 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore, globalGameState } from '../store/gameStore';
 import { WORLD_SIZE, TURN_SPEED, BOOST_SPEED, BASE_SPEED } from '../shared/types';
 import * as THREE from 'three';
-import { Sphere, Grid } from '@react-three/drei';
+import { Sphere, Grid, Text } from '@react-three/drei';
 import { soundManager } from '../services/soundService';
 
 const localCollectedOrbs = new Set<string>();
 
-function Snake({ playerId, color, isLocal }: { playerId: string, color: string, isLocal: boolean }) {
+function Snake({ playerId, name, color, isLocal }: { playerId: string, name: string, color: string, isLocal: boolean }) {
   const bodyRef = useRef<THREE.InstancedMesh>(null);
   const headRef = useRef<THREE.Mesh>(null);
+  const nameRef = useRef<THREE.Group>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const currentPositions = useRef<{x: number, y: number}[]>([]);
 
@@ -28,10 +29,12 @@ function Snake({ playerId, color, isLocal }: { playerId: string, color: string, 
     if (!player || player.segments.length === 0) {
       bodyRef.current.count = 0;
       headRef.current.visible = false;
+      if (nameRef.current) nameRef.current.visible = false;
       return;
     }
     
     headRef.current.visible = true;
+    if (nameRef.current) nameRef.current.visible = true;
     const count = player.segments.length;
     bodyRef.current.count = Math.max(0, count - 1);
     
@@ -65,6 +68,9 @@ function Snake({ playerId, color, isLocal }: { playerId: string, color: string, 
       
       if (i === 0) {
         headRef.current.position.set(curr.x, curr.y, 0.5);
+        if (nameRef.current) {
+          nameRef.current.position.set(curr.x, curr.y + 1.5, 2);
+        }
       } else {
         dummy.position.set(curr.x, curr.y, 0.5);
         dummy.updateMatrix();
@@ -76,6 +82,16 @@ function Snake({ playerId, color, isLocal }: { playerId: string, color: string, 
 
   return (
     <group>
+      <Text
+        ref={nameRef}
+        fontSize={0.8}
+        color="white"
+        anchorX="center"
+        anchorY="middle"
+        font="https://fonts.gstatic.com/s/inter/v12/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuGKYAZJhiI2B.woff2"
+      >
+        {name}
+      </Text>
       <Sphere ref={headRef} castShadow receiveShadow args={[0.8, 16, 16]}>
         <meshStandardMaterial
           color={color}
@@ -422,6 +438,7 @@ export function GameScene() {
           <Snake
             key={player.id}
             playerId={player.id}
+            name={player.name}
             color={player.color}
             isLocal={player.id === playerId}
           />
